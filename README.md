@@ -26,6 +26,11 @@ Edita la constante `APPS_SCRIPT_URL` en `index.html` si vuelves a implementar y 
 3. Settings > Pages > Source: *Deploy from a branch* > Branch: `main` / `(root)` > Save.
 4. Tu PWA quedará en `https://TU-USUARIO.github.io/recoin-pwa/`.
 
+## Aviso de instalación
+
+Al abrir la PWA en el navegador (no instalada) aparece un aviso preguntando si se desea instalar. En Android/Chrome/Edge el botón **Instalar** abre el diálogo nativo; en iOS se muestran las instrucciones de "Agregar a pantalla de inicio". No aparece si la app ya está instalada.
+Para que no vuelva a salir durante unos días tras pulsar "Ahora no", cambia `INSTALL_SNOOZE_DAYS` en `index.html` (0 = siempre).
+
 ## Actualizar
 
 Si cambias archivos de la PWA, cambia `recoin-pwa-v1` por `v2` en `sw.js` para forzar la actualización del caché.
