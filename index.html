@@ -46,6 +46,31 @@
       padding: 12px 24px; border: 0; border-radius: 8px;
       background: #00587f; color: #fff; font-size: 16px; cursor: pointer;
     }
+    /* ====== Aviso de instalación ====== */
+    #install-overlay {
+      display: none; position: fixed; inset: 0; z-index: 30;
+      background: rgba(0,0,0,.55); align-items: flex-end; justify-content: center;
+      padding: 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom));
+      box-sizing: border-box;
+    }
+    #install-overlay.show { display: flex; animation: fadeIn .25s; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    #install-card {
+      width: 100%; max-width: 380px; background: #fff; color: #222; text-align: center;
+      border-radius: 20px; padding: 24px 20px 16px; box-shadow: 0 10px 40px rgba(0,0,0,.35);
+      animation: slideUp .3s;
+    }
+    @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+    #install-card img { width: 72px; height: 72px; border-radius: 16px; }
+    #install-card h2 { margin: 12px 0 6px; font-size: 20px; color: #00587f; }
+    #install-card p { margin: 0 0 16px; font-size: 15px; line-height: 1.4; color: #444; }
+    #install-ios { display: none; background: #eef5f9; border-radius: 12px; padding: 10px 12px; margin-bottom: 16px; font-size: 14px; }
+    #install-ios p { margin: 0; font-size: 14px; }
+    #install-yes, #install-no {
+      display: block; width: 100%; border: 0; border-radius: 10px; font-size: 16px; cursor: pointer;
+    }
+    #install-yes { padding: 13px; background: #00587f; color: #fff; font-weight: 600; margin-bottom: 6px; }
+    #install-no { padding: 10px; background: transparent; color: #666; }
   </style>
 </head>
 <body>
@@ -62,6 +87,19 @@
     <button onclick="location.reload()">Reintentar</button>
   </div>
 
+  <div id="install-overlay" role="dialog" aria-modal="true" aria-labelledby="install-title">
+    <div id="install-card">
+      <img src="icon-192.png" alt="RECOIN">
+      <h2 id="install-title">¿Instalar RECOIN?</h2>
+      <p>Instala la app en tu dispositivo para abrirla más rápido, en pantalla completa y como cualquier otra aplicación.</p>
+      <div id="install-ios">
+        <p>En tu iPhone/iPad: toca el botón <strong>Compartir</strong> (cuadro con flecha ↑) y luego <strong>“Agregar a pantalla de inicio”</strong>.</p>
+      </div>
+      <button id="install-yes">Instalar</button>
+      <button id="install-no">Ahora no</button>
+    </div>
+  </div>
+
   <iframe
     id="app"
     title="RECOIN"
@@ -70,7 +108,7 @@
 
   <script>
     // ====== CONFIGURA AQUÍ LA URL DE TU APP DE APPS SCRIPT ======
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz8iu1fBIp1E9EManMcr2nn56JBJgTMatN_1ONwGIWZV9X5qxBioTE4J9oDaRhpDG2FhA/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxDk2ZEz8lnhcIg1IBhGv5X54Cujpq_Vi4JXkom3DcVD_Fk3aIzYW9zE8pQCWo2ZibqPg/exec";
     // ============================================================
 
     const frame = document.getElementById("app");
@@ -96,6 +134,68 @@
     window.addEventListener("offline", () => { offline.style.display = "flex"; });
 
     load();
+
+    // ====== AVISO DE INSTALACIÓN ======
+    // Días que se oculta el aviso tras pulsar "Ahora no". 0 = se muestra cada vez que se abre.
+    const INSTALL_SNOOZE_DAYS = 0;
+
+    const installOverlay = document.getElementById("install-overlay");
+    const installYes = document.getElementById("install-yes");
+    const installNo = document.getElementById("install-no");
+    const installIos = document.getElementById("install-ios");
+    let deferredPrompt = null;
+
+    const isStandalone = () =>
+      window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    const isIos = () =>
+      /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+    function snoozed() {
+      if (!INSTALL_SNOOZE_DAYS) return false;
+      try {
+        const t = Number(localStorage.getItem("recoin-install-snooze") || 0);
+        return Date.now() - t < INSTALL_SNOOZE_DAYS * 864e5;
+      } catch (e) { return false; }
+    }
+    function hideInstall(remember) {
+      installOverlay.classList.remove("show");
+      if (remember && INSTALL_SNOOZE_DAYS) {
+        try { localStorage.setItem("recoin-install-snooze", String(Date.now())); } catch (e) {}
+      }
+    }
+    function showInstall() {
+      if (isStandalone() || snoozed()) return;
+      installOverlay.classList.add("show");
+    }
+
+    // Android / Chrome / Edge: el navegador avisa cuando la app es instalable
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installIos.style.display = "none";
+      installYes.style.display = "block";
+      showInstall();
+    });
+
+    installYes.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      hideInstall(false);
+    });
+    installNo.addEventListener("click", () => hideInstall(true));
+    installOverlay.addEventListener("click", (e) => { if (e.target === installOverlay) hideInstall(true); });
+    window.addEventListener("appinstalled", () => hideInstall(false));
+
+    // iOS (Safari) no tiene instalación automática: se muestran las instrucciones
+    if (isIos() && !isStandalone()) {
+      installYes.style.display = "none";
+      installNo.textContent = "Entendido";
+      installIos.style.display = "block";
+      setTimeout(showInstall, 1500);
+    }
 
     // Service worker (necesario para que sea instalable)
     if ("serviceWorker" in navigator) {
