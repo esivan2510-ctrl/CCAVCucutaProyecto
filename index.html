@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>RECOIN</title>
+  <meta name="description" content="RECOIN - Banco de ideas comunitarias">
+  <meta name="theme-color" content="#00587f">
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+
+  <!-- iOS -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="RECOIN">
+  <link rel="apple-touch-icon" href="icon-180.png">
+
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; background: #ffffff; font-family: system-ui, sans-serif; }
+    #app {
+      position: fixed; inset: 0; width: 100%; height: 100%; border: 0;
+      padding-top: env(safe-area-inset-top);
+      box-sizing: border-box;
+      background: #fff;
+    }
+    #splash {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 16px;
+      background: #00587f; color: #fff; z-index: 10;
+      transition: opacity .4s;
+    }
+    #splash img { width: 96px; height: 96px; border-radius: 22px; }
+    .spinner {
+      width: 32px; height: 32px; border: 4px solid rgba(255,255,255,.3);
+      border-top-color: #fff; border-radius: 50%; animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #offline {
+      display: none; position: fixed; inset: 0; z-index: 20; background: #fff;
+      flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px; gap: 12px; color: #333;
+    }
+    #offline button {
+      padding: 12px 24px; border: 0; border-radius: 8px;
+      background: #00587f; color: #fff; font-size: 16px; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="splash">
+    <img src="icon-192.png" alt="RECOIN">
+    <div class="spinner"></div>
+    <div>Cargando RECOIN...</div>
+  </div>
+
+  <div id="offline">
+    <h2>Sin conexión</h2>
+    <p>La app necesita internet para funcionar.<br>Revisa tu conexión e inténtalo de nuevo.</p>
+    <button onclick="location.reload()">Reintentar</button>
+  </div>
+
+  <iframe
+    id="app"
+    title="RECOIN"
+    allow="camera; microphone; clipboard-read; clipboard-write; fullscreen"
+    referrerpolicy="no-referrer-when-downgrade"></iframe>
+
+  <script>
+    // ====== CONFIGURA AQUÍ LA URL DE TU APP DE APPS SCRIPT ======
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxDk2ZEz8lnhcIg1IBhGv5X54Cujpq_Vi4JXkom3DcVD_Fk3aIzYW9zE8pQCWo2ZibqPg/exec";
+    // ============================================================
+
+    const frame = document.getElementById("app");
+    const splash = document.getElementById("splash");
+    const offline = document.getElementById("offline");
+
+    function load() {
+      if (!navigator.onLine) {
+        splash.style.display = "none";
+        offline.style.display = "flex";
+        return;
+      }
+      offline.style.display = "none";
+      frame.src = APPS_SCRIPT_URL;
+    }
+
+    frame.addEventListener("load", () => {
+      splash.style.opacity = "0";
+      setTimeout(() => (splash.style.display = "none"), 400);
+    });
+
+    window.addEventListener("online", load);
+    window.addEventListener("offline", () => { offline.style.display = "flex"; });
+
+    load();
+
+    // Service worker (necesario para que sea instalable)
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(console.error);
+      });
+    }
+  </script>
+</body>
+</html>
