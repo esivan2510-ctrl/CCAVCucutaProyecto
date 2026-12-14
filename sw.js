@@ -1,6 +1,6 @@
 // Service worker: cachea solo el "cascarón" de la PWA.
 // La app de Apps Script (script.google.com) siempre se carga desde la red.
-const CACHE = "recoin-pwa-v2";
+const CACHE = "recoin-pwa-v3";
 const SHELL = [
   "./",
   "./index.html",
